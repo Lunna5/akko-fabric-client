@@ -1,6 +1,6 @@
 package dev.lunna.akko.client.screen;
 
-import dev.lunna.akko.client.cef.KeyMessageListener;
+import dev.lunna.akko.client.protocol.KeyMessageListener;
 import dev.lunna.mcef.MCEF;
 import dev.lunna.mcef.cef.MCEFBrowser;
 import net.minecraft.client.Minecraft;

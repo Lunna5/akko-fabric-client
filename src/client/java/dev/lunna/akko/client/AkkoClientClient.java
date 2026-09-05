@@ -2,7 +2,7 @@ package dev.lunna.akko.client;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.lunna.akko.AkkoClient;
-import dev.lunna.akko.client.cef.KeyPayload;
+import dev.lunna.akko.client.protocol.KeyPayload;
 import dev.lunna.akko.client.screen.AkkoScreen;
 import dev.lunna.mcef.MCEF;
 import dev.lunna.mcef.MCEFDownloadManager;

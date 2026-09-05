@@ -1,4 +1,4 @@
-package dev.lunna.akko.client.cef;
+package dev.lunna.akko.client.protocol;
 
 import dev.lunna.akko.AkkoClient;
 import java.nio.charset.StandardCharsets;
