@@ -1,6 +1,5 @@
 package dev.lunna.akko.client.cef;
 
-
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import org.cef.browser.CefBrowser;
 import org.cef.browser.CefFrame;

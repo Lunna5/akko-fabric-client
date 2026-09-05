@@ -50,7 +50,8 @@ public class AkkoClientClient implements ClientModInitializer {
 
         PayloadTypeRegistry.serverboundPlay().register(KeyPayload.TYPE, KeyPayload.CODEC);
 
-        log.info("Platform directory: {}", downloadManager.getPlatformDirectory().getAbsolutePath());
+        log.info(
+                "Platform directory: {}", downloadManager.getPlatformDirectory().getAbsolutePath());
 
         MCEF.INSTANCE.initialize();
         log.info("CEF Version: {}", CefApp.getInstance().getVersion().getCefVersion());
