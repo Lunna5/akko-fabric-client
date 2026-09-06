@@ -1,6 +1,6 @@
 package dev.lunna.akko.client.screen;
 
-import dev.lunna.akko.client.protocol.KeyMessageListener;
+import dev.lunna.akko.client.AkkoClientClient;
 import dev.lunna.mcef.MCEF;
 import dev.lunna.mcef.cef.MCEFBrowser;
 import net.minecraft.client.Minecraft;
@@ -11,13 +11,12 @@ import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
-import org.cef.browser.CefMessageRouter;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 public final class AkkoScreen extends Screen {
     private static final int BROWSER_DRAW_OFFSET = 20;
-
-    private MCEFBrowser browser;
-
+    private static final Logger log = LoggerFactory.getLogger(AkkoScreen.class);
     private final Minecraft client = Minecraft.getInstance();
 
     private static final com.mojang.blaze3d.pipeline.RenderPipeline GUI_TEXTURED_BGRA =
@@ -54,31 +53,42 @@ public final class AkkoScreen extends Screen {
             int finalHeight = scaleY(height);
 
             if (finalWidth > 0 && finalHeight > 0) {
-                browser.resize(finalWidth, finalHeight);
+                AkkoClientClient.INSTANCE.getBrowser().resize(finalWidth, finalHeight);
             }
         }
     }
 
     @Override
     protected void init() {
+        MCEFBrowser browser = AkkoClientClient.INSTANCE.getBrowser();
         super.init();
+
         if (browser == null) {
-            String url = "http://localhost:5173/editor/ab40e4b0-6f61-4c1f-a115-a5b310318988";
+            if (AkkoClientClient.INSTANCE.getUrl() == null) {
+                log.info("URL is null, cannot initialize browser.");
+                return;
+            }
+
+            String url = AkkoClientClient.INSTANCE.getUrl();
             boolean transparent = true;
             browser = MCEF.INSTANCE.createBrowser(url, transparent, null, null);
-            CefMessageRouter.CefMessageRouterConfig config =
-                    new CefMessageRouter.CefMessageRouterConfig("cefQuery", "cefQueryCancel");
-
-            CefMessageRouter msgRouter = CefMessageRouter.create(config);
-            msgRouter.addHandler(new KeyMessageListener(), true);
-            browser.getClient().addMessageRouter(msgRouter);
+            AkkoClientClient.INSTANCE.setBrowser(browser);
+            resizeBrowser();
+        } else {
             resizeBrowser();
         }
     }
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
+        MCEFBrowser browser = AkkoClientClient.INSTANCE.getBrowser();
+
         super.extractRenderState(graphics, mouseX, mouseY, a);
+
+        if (browser == null && AkkoClientClient.INSTANCE.getUrl() == null) {
+            graphics.text(minecraft.font, "No URL provided by the server", width / 2, height / 2, 0xFFFFFFFF);
+            return;
+        }
 
         if (!browser.isTextureReady()) {
             graphics.text(minecraft.font, "Loading...", width / 2, height / 2, 0xFFFFFFFF);
@@ -107,19 +117,19 @@ public final class AkkoScreen extends Screen {
     }
 
     @Override
+    public void onClose() {
+        super.onClose();
+    }
+
+    @Override
     public void resize(int width, int height) {
         super.resize(width, height);
         resizeBrowser();
     }
 
     @Override
-    public void onClose() {
-        browser.close();
-        super.onClose();
-    }
-
-    @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        MCEFBrowser browser = AkkoClientClient.INSTANCE.getBrowser();
         browser.sendMousePress(mouseX(event.x()), mouseY(event.y()), event.button());
         browser.setFocus(true);
         return super.mouseClicked(event, doubleClick);
@@ -127,6 +137,7 @@ public final class AkkoScreen extends Screen {
 
     @Override
     public boolean mouseReleased(MouseButtonEvent event) {
+        MCEFBrowser browser = AkkoClientClient.INSTANCE.getBrowser();
         browser.sendMouseRelease(mouseX(event.x()), mouseY(event.y()), event.button());
         browser.setFocus(true);
         return super.mouseReleased(event);
@@ -134,12 +145,14 @@ public final class AkkoScreen extends Screen {
 
     @Override
     public void mouseMoved(double x, double y) {
+        MCEFBrowser browser = AkkoClientClient.INSTANCE.getBrowser();
         browser.sendMouseMove(mouseX(x), mouseY(y));
         super.mouseMoved(x, y);
     }
 
     @Override
     public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
+        MCEFBrowser browser = AkkoClientClient.INSTANCE.getBrowser();
         browser.sendMouseMove(mouseX(event.x()), mouseY(event.y()));
         return super.mouseDragged(event, dx, dy);
     }
@@ -148,26 +161,26 @@ public final class AkkoScreen extends Screen {
     public boolean mouseScrolled(double x, double y, double scrollX, double scrollY) {
         double scrollAmount = scrollY > 0 ? 1 : -1;
 
-        browser.sendMouseWheel(mouseX(x), mouseY(y), scrollAmount);
+        AkkoClientClient.INSTANCE.getBrowser().sendMouseWheel(mouseX(x), mouseY(y), scrollAmount);
         return super.mouseScrolled(x, y, scrollX, scrollY);
     }
 
     @Override
     public boolean keyPressed(KeyEvent event) {
-        browser.sendKeyPress(event.key(), event.scancode(), event.modifiers());
+        AkkoClientClient.INSTANCE.getBrowser().sendKeyPress(event.key(), event.scancode(), event.modifiers());
         return super.keyPressed(event);
     }
 
     @Override
     public boolean keyReleased(KeyEvent event) {
-        browser.sendKeyRelease(event.key(), event.scancode(), event.modifiers());
+        AkkoClientClient.INSTANCE.getBrowser().sendKeyRelease(event.key(), event.scancode(), event.modifiers());
         return super.keyReleased(event);
     }
 
     @Override
     public boolean charTyped(CharacterEvent event) {
         if (event.codepoint() == (char) 0) return false;
-        browser.sendKeyTyped((char) event.codepoint(), 0);
+        AkkoClientClient.INSTANCE.getBrowser().sendKeyTyped((char) event.codepoint(), 0);
         return super.charTyped(event);
     }
 }
