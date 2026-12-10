@@ -1,8 +1,13 @@
 package dev.lunna.akko.client.screen;
 
+import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import dev.lunna.akko.client.AkkoClientClient;
 import dev.lunna.mcef.MCEF;
+import dev.lunna.mcef.MCEFAccelerationSupport;
+import dev.lunna.mcef.MCEFPlatform;
 import dev.lunna.mcef.cef.MCEFBrowser;
+import dev.lunna.mcef.cef.MCEFBrowserSettings;
+import java.util.Locale;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
@@ -11,6 +16,8 @@ import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import org.lwjgl.opengl.GL11;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -19,13 +26,10 @@ public final class AkkoScreen extends Screen {
     private static final Logger log = LoggerFactory.getLogger(AkkoScreen.class);
     private final Minecraft client = Minecraft.getInstance();
 
-    private static final com.mojang.blaze3d.pipeline.RenderPipeline GUI_TEXTURED_BGRA =
-            com.mojang.blaze3d.pipeline.RenderPipeline.builder(RenderPipelines.GUI_TEXTURED_SNIPPET)
-                    .withLocation(net.minecraft.resources.Identifier.fromNamespaceAndPath(
-                            "akko-client", "pipeline/gui_textured_bgra"))
-                    .withFragmentShader(net.minecraft.resources.Identifier.fromNamespaceAndPath(
-                            "akko-client", "core/position_tex_color_bgra"))
-                    .build();
+    private static final RenderPipeline GUI_TEXTURED_BGRA = RenderPipeline.builder(RenderPipelines.GUI_TEXTURED_SNIPPET)
+            .withLocation(Identifier.fromNamespaceAndPath("akko-client", "pipeline/gui_textured_bgra"))
+            .withFragmentShader(Identifier.fromNamespaceAndPath("akko-client", "core/position_tex_color_bgra"))
+            .build();
 
     public AkkoScreen(Component title) {
         super(title);
@@ -71,11 +75,39 @@ public final class AkkoScreen extends Screen {
 
             String url = AkkoClientClient.INSTANCE.getUrl();
             boolean transparent = true;
-            browser = MCEF.INSTANCE.createBrowser(url, transparent, null, null);
+            boolean accelerated = shouldUseHardwareAcceleration();
+            log.info("Creating MCEF browser (hardware acceleration: {})", accelerated);
+            MCEFBrowserSettings settings = new MCEFBrowserSettings(60, accelerated);
+            browser = MCEF.INSTANCE.createBrowser(url, transparent, settings, null);
             AkkoClientClient.INSTANCE.setBrowser(browser);
             resizeBrowser();
         } else {
             resizeBrowser();
+        }
+    }
+
+    private static boolean shouldUseHardwareAcceleration() {
+        if (!MCEFAccelerationSupport.getAccelerationSupport().isSupported()) {
+            return false;
+        }
+
+        if (MCEFPlatform.getPlatform().isLinux() && isNvidiaGpu()) {
+            log.info("Disabling MCEF shared texture acceleration on Linux NVIDIA (unsupported DMA-BUF OSR)");
+            return false;
+        }
+
+        return true;
+    }
+
+    private static boolean isNvidiaGpu() {
+        try {
+            String vendor = GL11.glGetString(GL11.GL_VENDOR);
+            String renderer = GL11.glGetString(GL11.GL_RENDERER);
+            String combined = ((vendor == null ? "" : vendor) + " " + (renderer == null ? "" : renderer))
+                    .toLowerCase(Locale.ROOT);
+            return combined.contains("nvidia") || combined.contains("geforce") || combined.contains("quadro");
+        } catch (Throwable t) {
+            return false;
         }
     }
 
@@ -100,7 +132,7 @@ public final class AkkoScreen extends Screen {
         int drawWidth = this.width - (BROWSER_DRAW_OFFSET * 2);
         int drawHeight = this.height - (BROWSER_DRAW_OFFSET * 2);
 
-        com.mojang.blaze3d.pipeline.RenderPipeline pipeline =
+        RenderPipeline pipeline =
                 browser.getRenderer().isBGRA() ? GUI_TEXTURED_BGRA : RenderPipelines.GUI_TEXTURED_PREMULTIPLIED_ALPHA;
 
         graphics.blit(
@@ -167,20 +199,20 @@ public final class AkkoScreen extends Screen {
 
     @Override
     public boolean keyPressed(KeyEvent event) {
-        AkkoClientClient.INSTANCE.getBrowser().sendKeyPress(event.key(), event.scancode(), event.modifiers());
+        AkkoClientClient.INSTANCE.getBrowser().sendKeyPress(event.key(), event.keycode(), event.modifiers());
         return super.keyPressed(event);
     }
 
     @Override
     public boolean keyReleased(KeyEvent event) {
-        AkkoClientClient.INSTANCE.getBrowser().sendKeyRelease(event.key(), event.scancode(), event.modifiers());
+        AkkoClientClient.INSTANCE.getBrowser().sendKeyRelease(event.key(), event.keycode(), event.modifiers());
         return super.keyReleased(event);
     }
 
     @Override
     public boolean charTyped(CharacterEvent event) {
         if (event.codepoint() == (char) 0) return false;
-        AkkoClientClient.INSTANCE.getBrowser().sendKeyTyped((char) event.codepoint(), 0);
+        AkkoClientClient.INSTANCE.getBrowser().sendKeyTyped(event.codepoint());
         return super.charTyped(event);
     }
 }

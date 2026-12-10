@@ -36,7 +36,7 @@ public class AkkoClientClient implements ClientModInitializer {
             KeyMapping.Category.register(Identifier.fromNamespaceAndPath(AkkoClient.MOD_ID, "akko_client_category"));
 
     KeyMapping openAkkoMenuKeybind = KeyMappingHelper.registerKeyMapping(
-            new KeyMapping("key.akko.open_menu", InputConstants.Type.KEYSYM, InputConstants.KEY_J, this.CATEGORY));
+            new KeyMapping("key.akko.open_menu", InputConstants.Type.KEYBOARD, InputConstants.KEY_J, this.CATEGORY));
 
     @Override
     public void onInitializeClient() {
@@ -44,6 +44,7 @@ public class AkkoClientClient implements ClientModInitializer {
         MCEFDownloadManager downloadManager;
 
         try {
+            MCEF.INSTANCE.getSettings().setReleaseTag("1.0.3");
             downloadManager = MCEF.INSTANCE.newResourceManager();
         } catch (Exception e) {
             log.error("Failed to initialize MCEF download manager", e);
@@ -85,6 +86,7 @@ public class AkkoClientClient implements ClientModInitializer {
                     try {
                         browser.close();
                         browser = null;
+                        url = null;
                     } catch (Exception e) {
                         log.error("Error while closing MCEF browser", e);
                         log.error(e.getMessage());

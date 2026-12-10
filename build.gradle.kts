@@ -37,7 +37,7 @@ dependencies {
 	// Fabric API. This is technically optional, but you probably want it anyway.
 	implementation("net.fabricmc.fabric-api:fabric-api:${providers.gradleProperty("fabric_api_version").get()}")
 
-	implementation("com.github.Lunna5:mcef:3.4.1-26.2")
+	implementation("com.github.Lunna5:mcef:26.3-SNAPSHOT")
 }
 
 tasks.processResources {
